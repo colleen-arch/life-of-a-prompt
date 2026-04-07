@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Life of a Prompt</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0a0a1a; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const STAGES = [
+      {
+        id: "data",
+        num: 1,
+        icon: "\u{1F4DA}",
+        title: "THE DATA",
+        subtitle: "Building the knowledge base",
+        narrative: "Your AI company needs training data \u2014 billions of text samples so your model can learn language patterns. How will you source it?",
+        choices: [
+          {
+            label: "Scrape the open internet",
+            desc: "Fast and cheap. Crawl billions of web pages \u2014 blogs, forums, books, news \u2014 without asking permission.",
+            tags: { env: 1, social: -3, ethical: -3, economic: 3 },
+            consequence: "You amassed a massive dataset quickly and cheaply. But it includes copyrighted books, private forum posts, and personal data people never consented to share. Artists, writers, and everyday users have no idea their words are training your model."
+          },
+          {
+            label: "License data from publishers",
+            desc: "Negotiate deals with news outlets, publishers, and content platforms. Slower and expensive, but authors get paid.",
+            tags: { env: 1, social: 2, ethical: 3, economic: -2 },
+            consequence: "You spent months negotiating and millions of dollars licensing. Your dataset is smaller but legally sound. Creators were compensated. However, your model may know less about informal language, slang, and diverse global perspectives that live on the open web."
+          },
+          {
+            label: "Crowdsource with consent",
+            desc: "Pay thousands of people worldwide to contribute writing samples, with clear terms about how their data will be used.",
+            tags: { env: 0, social: 3, ethical: 3, economic: -3 },
+            consequence: "Contributors were fairly paid and fully informed. Your dataset reflects genuinely diverse voices. But the process was slow, expensive, and your dataset is the smallest of any competitor\u2019s. Investors are nervous about your timeline."
+          }
+        ]
+      },
+      {
+        id: "labor",
+        num: 2,
+        icon: "\u{1F477}",
+        title: "THE LABOR",
+        subtitle: "Who refines the model?",
+        narrative: "Raw AI outputs are often toxic, biased, or wrong. You need human reviewers to rate thousands of outputs so the model learns what\u2019s acceptable. How will you hire them?",
+        choices: [
+          {
+            label: "Outsource to low-cost contractors",
+            desc: "Hire workers in Kenya, the Philippines, and India through a staffing firm. Pay $1.50\u2013$3/hour. Scale fast.",
+            tags: { env: 0, social: -3, ethical: -3, economic: 3 },
+            consequence: "You scaled your review team to 2,000 workers in weeks. But many are exposed to graphic and disturbing content for hours daily, with no mental health support. The staffing firm takes a large cut. Workers report burnout and trauma, but have few alternatives in their local economy."
+          },
+          {
+            label: "Hire in-house reviewers with benefits",
+            desc: "Employ a smaller team with fair wages, mental health support, and content exposure limits. Slower, more expensive.",
+            tags: { env: 0, social: 3, ethical: 3, economic: -2 },
+            consequence: "Your 200-person review team is well-supported and produces high-quality feedback. But the process is 5\u00d7 slower than competitors. Your model\u2019s safety training lags behind, and early beta users encounter more harmful outputs while you catch up."
+          },
+          {
+            label: "Hybrid approach",
+            desc: "Use overseas contractors for basic tasks, but require the staffing firm to meet minimum pay and support standards you define.",
+            tags: { env: 0, social: 1, ethical: 1, economic: 0 },
+            consequence: "You set pay floors and mandated counseling access. Conditions improved, but enforcement is hard from a distance. Some workers still face difficult content without adequate breaks. You spent more than pure outsourcing but less than in-house \u2014 a compromise that satisfies no one completely."
+          }
+        ]
+      },
+      {
+        id: "infra",
+        num: 3,
+        icon: "\u{1F3ED}",
+        title: "THE INFRASTRUCTURE",
+        subtitle: "Where does the machine live?",
+        narrative: "Your model needs a data center \u2014 a massive facility full of specialized chips running 24/7. Where will you build it, and how will you power it?",
+        choices: [
+          {
+            label: "Cheap land, fossil fuel grid",
+            desc: "Build in a region with low land costs, tax incentives, and a coal/natural gas power grid. Maximum performance per dollar.",
+            tags: { env: -4, social: -1, ethical: -1, economic: 3 },
+            consequence: "Your data center is the most cost-efficient in the industry. But it draws heavily from a fossil fuel grid, releasing thousands of tons of CO\u2082 annually. The cooling system drains millions of gallons from a local aquifer that nearby farms also depend on. Community groups are protesting."
+          },
+          {
+            label: "Renewable energy region",
+            desc: "Build near a hydroelectric or wind farm. Higher upfront cost, but the grid is mostly clean. Use advanced cooling that recycles water.",
+            tags: { env: 3, social: 1, ethical: 2, economic: -2 },
+            consequence: "Your carbon footprint is a fraction of competitors\u2019. The closed-loop cooling system conserves water. But the region\u2019s renewable grid is now strained \u2014 your data center consumes power that was previously serving local homes and businesses, raising electricity prices for residents."
+          },
+          {
+            label: "Distributed cloud, multiple regions",
+            desc: "Don\u2019t build your own \u2014 rent capacity from multiple cloud providers across several countries. Flexible, but you can\u2019t control their energy sources.",
+            tags: { env: -1, social: 0, ethical: 0, economic: 0 },
+            consequence: "You avoided the upfront investment and can scale on demand. But you have almost no visibility into the energy mix, water use, or labor practices at each facility. Your sustainability report is full of estimates and asterisks. When a journalist asks about your carbon footprint, you can\u2019t give a straight answer."
+          }
+        ]
+      },
+      {
+        id: "deploy",
+        num: 4,
+        icon: "\u{1F680}",
+        title: "THE DEPLOYMENT",
+        subtitle: "Who gets access \u2014 and on what terms?",
+        narrative: "Your model is trained and ready. Now you decide how to release it to the world. This choice shapes who benefits, who profits, and what risks you\u2019re willing to accept.",
+        choices: [
+          {
+            label: "Freemium consumer product",
+            desc: "Free tier for everyone, paid tier for power users. Maximize adoption. Monetize through subscriptions and data insights.",
+            tags: { env: -2, social: 1, ethical: -1, economic: 3 },
+            consequence: "Adoption explodes \u2014 100 million users in months. Students, professionals, and hobbyists all benefit. But the massive user base means massive compute costs and energy use. The free tier collects extensive usage data. Some users rely on it for medical and legal advice it wasn\u2019t designed to give."
+          },
+          {
+            label: "API-only for vetted developers",
+            desc: "Release as a developer tool with usage policies, safety reviews, and rate limits. Slower adoption, more control.",
+            tags: { env: 1, social: -1, ethical: 2, economic: 1 },
+            consequence: "Developers build useful applications in healthcare, education, and research. Your safety team catches most misuse early. But access is limited to those with technical skills and resources. Communities who might benefit most \u2014 under-resourced schools, small nonprofits, developing regions \u2014 are largely left out."
+          },
+          {
+            label: "Open-source the model weights",
+            desc: "Release the full model publicly. Anyone can download, modify, and run it. Maximum transparency and access.",
+            tags: { env: -1, social: 2, ethical: 1, economic: -2 },
+            consequence: "Researchers and developers worldwide build incredible things \u2014 translation tools for endangered languages, diagnostic aids for rural clinics. But bad actors also use the model for spam, disinformation, and non-consensual imagery. You have no ability to enforce usage policies once the model is released."
+          }
+        ]
+      },
+      {
+        id: "response",
+        num: 5,
+        icon: "\u{1F4AC}",
+        title: "THE RESPONSE",
+        subtitle: "What happens when it\u2019s wrong?",
+        narrative: "Your AI is live and widely used. A user asks a health question and receives a confident but dangerously incorrect answer. A news outlet picks up the story. How do you respond?",
+        choices: [
+          {
+            label: "Add a disclaimer, move on",
+            desc: "Add small-print warnings that the AI can make mistakes. Update the terms of service. Issue a brief public statement.",
+            tags: { env: 0, social: -2, ethical: -2, economic: 2 },
+            consequence: "The news cycle moves on, but trust erodes quietly. Users continue to treat AI responses as authoritative despite the fine print. More incidents follow. Regulators start drafting legislation. You avoided short-term costs but created long-term liability."
+          },
+          {
+            label: "Build guardrails and slow down",
+            desc: "Invest heavily in safety filters for medical, legal, and financial topics. Limit the model\u2019s willingness to answer high-stakes questions. Accept that this makes the product less impressive.",
+            tags: { env: 0, social: 2, ethical: 3, economic: -2 },
+            consequence: "Users complain the model is \u201ctoo cautious\u201d and competitors seem more capable. But harmful incidents drop sharply. Health professionals praise your approach. You lose some market share but build a reputation for responsibility that pays off when regulations arrive."
+          },
+          {
+            label: "Blame the user",
+            desc: "Emphasize in public statements that the AI is a tool, not an authority. Users are responsible for verifying information. The product worked as designed.",
+            tags: { env: 0, social: -3, ethical: -3, economic: 1 },
+            consequence: "The public backlash is fierce. Critics point out that your marketing called the AI \u201cknowledgeable\u201d and \u201creliable.\u201d Consumer advocates file complaints. Internal employees leak concerns. The strategy backfires \u2014 you look evasive, and both users and regulators lose trust."
+          }
+        ]
+      }
+    ];
+
+    const DIMENSIONS = [
+      { key: "env", label: "Environmental", icon: "\u{1F30D}", color: "#2d936c", desc: "Carbon emissions, water use, e-waste, ecological impact" },
+      { key: "social", label: "Social", icon: "\u{1F465}", color: "#5b8def", desc: "Worker welfare, community impact, access & equity" },
+      { key: "ethical", label: "Ethical", icon: "\u2696\uFE0F", color: "#9b59b6", desc: "Consent, transparency, bias, accountability" },
+      { key: "economic", label: "Economic", icon: "\u{1F4B0}", color: "#e8803a", desc: "Cost efficiency, market viability, investor confidence" },
+    ];
+
+    function getGrade(score, max) {
+      const pct = (score - (-12)) / (12 - (-12));
+      if (pct >= 0.75) return { letter: "A", color: "#2d936c", label: "Excellent" };
+      if (pct >= 0.55) return { letter: "B", color: "#5b8def", label: "Good" };
+      if (pct >= 0.4) return { letter: "C", color: "#e8803a", label: "Mixed" };
+      if (pct >= 0.25) return { letter: "D", color: "#d35400", label: "Concerning" };
+      return { letter: "F", color: "#c0392b", label: "Harmful" };
+    }
+
+    function ScoreBar({ score, dim }) {
+      const pct = Math.max(0, Math.min(100, ((score + 12) / 24) * 100));
+      const grade = getGrade(score);
+      return (
+        <div style={{ marginBottom: 18 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4 }}>
+            <span style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700, fontSize: 15, color: dim.color }}>
+              {dim.icon} {dim.label}
+            </span>
+            <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 14, fontWeight: 700, color: grade.color }}>
+              {grade.letter} {"\u2014"} {grade.label}
+            </span>
+          </div>
+          <div style={{ height: 10, background: "#1a1a2e", borderRadius: 5, overflow: "hidden" }}>
+            <div style={{
+              height: "100%", width: pct + "%", background: "linear-gradient(90deg, " + dim.color + "88, " + dim.color + ")",
+              borderRadius: 5, transition: "width 1.2s cubic-bezier(.4,0,.2,1)"
+            }} />
+          </div>
+          <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, color: "#888", marginTop: 3 }}>{dim.desc}</div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [phase, setPhase] = useState("intro");
+      const [currentStage, setCurrentStage] = useState(0);
+      const [choices, setChoices] = useState([]);
+      const [selectedChoice, setSelectedChoice] = useState(null);
+      const [showConsequence, setShowConsequence] = useState(false);
+      const [animateIn, setAnimateIn] = useState(true);
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        setAnimateIn(true);
+      }, [phase, currentStage]);
+
+      const scrollToTop = () => {
+        if (containerRef.current) containerRef.current.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      const handleChoice = (idx) => {
+        setSelectedChoice(idx);
+        setShowConsequence(true);
+      };
+
+      const handleNext = () => {
+        const stage = STAGES[currentStage];
+        const newChoices = [...choices, { stageId: stage.id, choiceIdx: selectedChoice }];
+        setChoices(newChoices);
+        setSelectedChoice(null);
+        setShowConsequence(false);
+        setAnimateIn(false);
+        setTimeout(() => {
+          if (currentStage < STAGES.length - 1) {
+            setCurrentStage(currentStage + 1);
+          } else {
+            setPhase("results");
+          }
+          scrollToTop();
+        }, 100);
+      };
+
+      const handleRestart = () => {
+        setChoices([]);
+        setCurrentStage(0);
+        setSelectedChoice(null);
+        setShowConsequence(false);
+        setPhase("intro");
+        scrollToTop();
+      };
+
+      const totalScores = () => {
+        const scores = { env: 0, social: 0, ethical: 0, economic: 0 };
+        choices.forEach(({ stageId, choiceIdx }) => {
+          const stage = STAGES.find(s => s.id === stageId);
+          const tags = stage.choices[choiceIdx].tags;
+          Object.keys(scores).forEach(k => scores[k] += tags[k]);
+        });
+        return scores;
+      };
+
+      const bgStyle = {
+        minHeight: "100vh",
+        background: "linear-gradient(145deg, #0a0a1a 0%, #111128 50%, #0d1b2a 100%)",
+        fontFamily: "'DM Sans', sans-serif",
+        color: "#e0e0e0",
+        position: "relative",
+        overflow: "auto",
+      };
+
+      const cardStyle = {
+        background: "rgba(255,255,255,0.04)",
+        border: "1px solid rgba(255,255,255,0.08)",
+        borderRadius: 16,
+        padding: "28px 32px",
+        backdropFilter: "blur(10px)",
+      };
+
+      // INTRO
+      if (phase === "intro") {
+        return (
+          <div ref={containerRef} style={bgStyle}>
+            <div style={{ maxWidth: 680, margin: "0 auto", padding: "60px 24px", textAlign: "center" }}>
+              <div style={{ fontSize: 64, marginBottom: 16 }}>{"\u26A1"}</div>
+              <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 42, fontWeight: 700, color: "#fff", margin: "0 0 12px", lineHeight: 1.1 }}>
+                The Life of a Prompt
+              </h1>
+              <p style={{ fontSize: 18, color: "#9ca3af", lineHeight: 1.6, maxWidth: 520, margin: "0 auto 36px" }}>
+                You're the CEO of a new AI company. Every decision you make — from how you gather data to how you handle mistakes — has consequences for the planet, for workers, for society, and for your bottom line.
+              </p>
+              <p style={{ fontSize: 15, color: "#6b7280", lineHeight: 1.6, maxWidth: 500, margin: "0 auto 44px" }}>
+                You'll face <strong style={{ color: "#aaa" }}>5 stages</strong> of building and deploying an AI system. At each stage, choose a path. At the end, you'll see the full impact of your decisions across four dimensions.
+              </p>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, maxWidth: 460, margin: "0 auto 44px", textAlign: "left" }}>
+                {DIMENSIONS.map(d => (
+                  <div key={d.key} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 10, padding: "12px 16px" }}>
+                    <span style={{ fontSize: 20 }}>{d.icon}</span>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: d.color, marginTop: 4 }}>{d.label}</div>
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => { setPhase("stage"); scrollToTop(); }} style={{
+                background: "linear-gradient(135deg, #5b8def, #9b59b6)", color: "#fff", border: "none", borderRadius: 12,
+                padding: "16px 48px", fontSize: 18, fontWeight: 700, cursor: "pointer",
+                fontFamily: "'Space Grotesk', sans-serif", letterSpacing: 0.5,
+                boxShadow: "0 4px 24px rgba(91,141,239,0.3)", transition: "transform 0.2s, box-shadow 0.2s"
+              }}
+                onMouseEnter={e => { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = "0 6px 32px rgba(91,141,239,0.4)"; }}
+                onMouseLeave={e => { e.target.style.transform = ""; e.target.style.boxShadow = "0 4px 24px rgba(91,141,239,0.3)"; }}
+              >
+                Begin →
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      // RESULTS
+      if (phase === "results") {
+        const scores = totalScores();
+        const overall = Object.values(scores).reduce((a, b) => a + b, 0);
+        const overallGrade = getGrade(overall / 4);
+        return (
+          <div ref={containerRef} style={bgStyle}>
+            <div style={{ maxWidth: 700, margin: "0 auto", padding: "48px 24px" }}>
+              <div style={{ textAlign: "center", marginBottom: 40 }}>
+                <div style={{ fontSize: 48, marginBottom: 8 }}>{"\u{1F4CA}"}</div>
+                <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 36, color: "#fff", margin: "0 0 8px" }}>Your Impact Scorecard</h1>
+                <p style={{ color: "#9ca3af", fontSize: 15 }}>Here's what your decisions cost — and who they affected.</p>
+              </div>
+
+              <div style={{ ...cardStyle, marginBottom: 28 }}>
+                {DIMENSIONS.map(d => <ScoreBar key={d.key} score={scores[d.key]} dim={d} />)}
+              </div>
+
+              <div style={{ ...cardStyle, marginBottom: 28, textAlign: "center" }}>
+                <div style={{ fontSize: 13, textTransform: "uppercase", letterSpacing: 2, color: "#666", marginBottom: 8 }}>Overall Assessment</div>
+                <div style={{ fontSize: 64, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, color: overallGrade.color }}>{overallGrade.letter}</div>
+                <div style={{ fontSize: 16, color: overallGrade.color, fontWeight: 600 }}>{overallGrade.label}</div>
+              </div>
+
+              <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 22, color: "#fff", marginBottom: 16 }}>Your Decisions, Stage by Stage</h2>
+              {choices.map(({ stageId, choiceIdx }, i) => {
+                const stage = STAGES.find(s => s.id === stageId);
+                const choice = stage.choices[choiceIdx];
+                return (
+                  <div key={i} style={{ ...cardStyle, marginBottom: 16 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+                      <span style={{ fontSize: 22 }}>{stage.icon}</span>
+                      <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: "#fff" }}>Stage {stage.num}: {stage.title}</span>
+                    </div>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: "#5b8def", marginBottom: 6 }}>You chose: {choice.label}</div>
+                    <p style={{ fontSize: 13, color: "#9ca3af", lineHeight: 1.6, margin: 0 }}>{choice.consequence}</p>
+                    <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                      {DIMENSIONS.map(d => {
+                        const val = choice.tags[d.key];
+                        if (val === 0) return null;
+                        return (
+                          <span key={d.key} style={{
+                            fontSize: 11, fontFamily: "'DM Mono', monospace", padding: "3px 10px", borderRadius: 20,
+                            background: val > 0 ? "rgba(45,147,108,0.15)" : "rgba(192,57,43,0.15)",
+                            color: val > 0 ? "#2d936c" : "#c0392b", fontWeight: 500,
+                          }}>
+                            {d.icon} {val > 0 ? "+" : ""}{val}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div style={{ ...cardStyle, marginTop: 28, background: "rgba(91,141,239,0.06)", border: "1px solid rgba(91,141,239,0.15)" }}>
+                <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 18, color: "#fff", margin: "0 0 10px" }}>{"\u{1F914}"} Reflection Questions</h3>
+                <ol style={{ margin: 0, paddingLeft: 20, color: "#bbb", fontSize: 14, lineHeight: 1.8 }}>
+                  <li>Which decision was hardest to make? Why?</li>
+                  <li>Look at your lowest-scoring dimension. What would you change if you could go back?</li>
+                  <li>Is it possible to score well in <em>every</em> dimension? What does that tell you about real-world AI development?</li>
+                  <li>Whose voices were missing from your decision-making process? (Workers? Communities? Users? The environment?)</li>
+                  <li>If you were writing AI regulations, what is the <em>one rule</em> you'd require every company to follow?</li>
+                </ol>
+              </div>
+
+              <div style={{ textAlign: "center", marginTop: 36 }}>
+                <button onClick={handleRestart} style={{
+                  background: "rgba(255,255,255,0.08)", color: "#aaa", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10,
+                  padding: "12px 36px", fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
+                  transition: "background 0.2s"
+                }}
+                  onMouseEnter={e => e.target.style.background = "rgba(255,255,255,0.12)"}
+                  onMouseLeave={e => e.target.style.background = "rgba(255,255,255,0.08)"}
+                >
+                  {"\u21A9"} Play Again with Different Choices
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // STAGE VIEW
+      const stage = STAGES[currentStage];
+
+      return (
+        <div ref={containerRef} style={bgStyle}>
+          <div style={{ maxWidth: 700, margin: "0 auto", padding: "40px 24px" }}>
+            {/* Progress */}
+            <div style={{ display: "flex", gap: 6, marginBottom: 36 }}>
+              {STAGES.map((s, i) => (
+                <div key={i} style={{
+                  flex: 1, height: 4, borderRadius: 2,
+                  background: i < currentStage ? "#5b8def" : i === currentStage ? "linear-gradient(90deg, #5b8def, #9b59b6)" : "rgba(255,255,255,0.08)",
+                  transition: "background 0.4s"
+                }} />
+              ))}
+            </div>
+
+            {/* Stage header */}
+            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 8 }}>
+              <span style={{ fontSize: 40 }}>{stage.icon}</span>
+              <div>
+                <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 12, color: "#5b8def", textTransform: "uppercase", letterSpacing: 2 }}>
+                  Stage {stage.num} of {STAGES.length}
+                </div>
+                <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 32, color: "#fff", margin: "2px 0 0" }}>{stage.title}</h1>
+              </div>
+            </div>
+            <p style={{ fontSize: 14, color: "#6b7280", marginBottom: 24, fontStyle: "italic" }}>{stage.subtitle}</p>
+
+            {/* Narrative */}
+            <div style={{ ...cardStyle, marginBottom: 28 }}>
+              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: "#d1d5db" }}>{stage.narrative}</p>
+            </div>
+
+            {/* Choices */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {stage.choices.map((c, idx) => {
+                const isSelected = selectedChoice === idx;
+                const isDisabled = showConsequence && !isSelected;
+                return (
+                  <button key={idx} onClick={() => !showConsequence && handleChoice(idx)} disabled={isDisabled} style={{
+                    background: isSelected ? "rgba(91,141,239,0.12)" : "rgba(255,255,255,0.03)",
+                    border: isSelected ? "2px solid #5b8def" : "1px solid rgba(255,255,255,0.08)",
+                    borderRadius: 14, padding: "20px 24px", textAlign: "left", cursor: isDisabled ? "default" : "pointer",
+                    transition: "all 0.25s", opacity: isDisabled ? 0.3 : 1,
+                  }}
+                    onMouseEnter={e => { if (!showConsequence && !isSelected) { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.2)"; } }}
+                    onMouseLeave={e => { if (!showConsequence && !isSelected) { e.currentTarget.style.background = "rgba(255,255,255,0.03)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)"; } }}
+                  >
+                    <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 16, color: isSelected ? "#5b8def" : "#fff", marginBottom: 6 }}>
+                      {String.fromCharCode(65 + idx)}. {c.label}
+                    </div>
+                    <div style={{ fontSize: 13, color: "#9ca3af", lineHeight: 1.5 }}>{c.desc}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Consequence reveal */}
+            {showConsequence && selectedChoice !== null && (
+              <div style={{
+                marginTop: 24, background: "rgba(232,128,58,0.06)", border: "1px solid rgba(232,128,58,0.2)",
+                borderRadius: 14, padding: "24px 28px",
+                animation: "fadeIn 0.4s ease"
+              }}>
+                <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 12, color: "#e8803a", textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 }}>
+                  {"\u26A0"} Consequence
+                </div>
+                <p style={{ margin: "0 0 20px", fontSize: 14, lineHeight: 1.7, color: "#d1d5db" }}>
+                  {stage.choices[selectedChoice].consequence}
+                </p>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>
+                  {DIMENSIONS.map(d => {
+                    const val = stage.choices[selectedChoice].tags[d.key];
+                    if (val === 0) return null;
+                    return (
+                      <span key={d.key} style={{
+                        fontSize: 12, fontFamily: "'DM Mono', monospace", padding: "4px 12px", borderRadius: 20,
+                        background: val > 0 ? "rgba(45,147,108,0.15)" : "rgba(192,57,43,0.15)",
+                        color: val > 0 ? "#2d936c" : "#c0392b", fontWeight: 500,
+                      }}>
+                        {d.icon} {d.label}: {val > 0 ? "+" : ""}{val}
+                      </span>
+                    );
+                  })}
+                </div>
+                <button onClick={handleNext} style={{
+                  background: "linear-gradient(135deg, #5b8def, #9b59b6)", color: "#fff", border: "none", borderRadius: 10,
+                  padding: "12px 32px", fontSize: 15, fontWeight: 700, cursor: "pointer",
+                  fontFamily: "'Space Grotesk', sans-serif",
+                  boxShadow: "0 4px 20px rgba(91,141,239,0.25)"
+                }}>
+                  {currentStage < STAGES.length - 1 ? "Next Stage →" : "See My Scorecard →"}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
